@@ -115,10 +115,12 @@ Pruebas unitarias y compilación:
 JAVA_HOME=/ruta/al/jdk11 PATH=/ruta/al/jdk11/bin:$PATH mvn -f api-spring/pom.xml test
 cd frontend-angular
 npm ci
-CHROME_BIN=/ruta/al/navegador npm test -- --watch=false --browsers=ChromeHeadless
+CHROME_BIN=/ruta/al/ejecutable-del-navegador npm test -- --no-watch --no-progress --browsers=ChromeHeadless
 npm run build -- --configuration production
 cd ..
 ```
+
+Use el ejecutable real del navegador: en el ensayo final, un script envolvente de Brave dejó el proceso abierto tras mostrar 29 éxitos; el ejecutable real permitió que Karma terminara con código 0. No considere terminada una prueba que se cierre por timeout.
 
 ## 5. Respaldo lógico
 
@@ -207,5 +209,6 @@ Los recorridos siguientes se realizaron el 27 de noviembre de 2026 con bases y d
 | D07 | Servicios originales con base existente | Lecturas disponibles sin modificar datos | No se inició frontend ni backend originales | PENDIENTE | No ejecutado: las variables actuales del operador no estaban disponibles de forma segura. |
 | D08 | Rollback de código con reconstrucción y recuperación de datos reales | Recuperación integral | No ejecutado | PENDIENTE | Requiere plan y autorización separados. |
 | D09 | Plantilla, `config --quiet`, respaldo mediante `compose exec`, parada y arranque | Sin sobrescribir la configuración; volumen temporal conservado | Plantilla creada, respaldo legible y tabla P06 conservada tras `stop`/`start` | VERIFICADO | Ensayo Compose temporal de esta tarea. |
+| D10 | Regresión final con dependencias actualizadas | Backend y frontend aprobados; roles, cabeceras y SPA operativos | 50 backend y 29 frontend con salida 0; 200/201/400/401/403; ambos roles y telemetría visibles sin eventos CSP observados | VERIFICADO | Ensayo aislado posterior y [controles](02-evidencia-controles.md). |
 
 Durante D09, el primer intento fue rechazado porque el nombre aleatorio del proyecto contenía mayúsculas; no llegó a iniciar servicios. Se convirtió el sufijo a minúsculas y el ensayo se repitió correctamente.

@@ -10,14 +10,30 @@ Resultados de las verificaciones del 27 de noviembre de 2026. Las pruebas con es
 | CSP y CSS de Angular | La primera CSP bloqueó un atributo `onload` generado por la optimización de CSS. | Estilos de la SPA podían no cargarse correctamente. | Se desactivó `inlineCritical`, conservando scripts limitados al propio origen. | Build y recorrido de navegador con detección de eventos CSP. | **VERIFICADO:** lectura autenticada visible y sin violaciones CSP observadas en el recorrido posterior. | OWASP aplicada; pruebas funcionales. |
 | Datos sensibles y errores | Secretos configurados externamente; los errores ya tenían formato JSON controlado. | Exposición accidental de secretos o detalles internos. | Exclusiones de Git para formatos comunes de respaldo; se conservaron respuestas genéricas. | `git check-ignore`, búsqueda acotada de patrones y pruebas de errores. | **VERIFICADO** para las comprobaciones efectuadas; revisión exhaustiva de secretos **NO_VERIFICADA**. | Validación y datos sensibles. |
 | Compatibilidad P06 | El navegador de los verificadores no enviaba credenciales y los scripts escribían evidencia histórica. | Capturas incorrectas o sobrescritura de evidencia anterior. | Credenciales temporales en navegador y artefactos de prueba temporales; consultas autenticadas. | Verificadores aislados con PostgreSQL 16.15. | **VERIFICADO:** lectura, historial, tres emisiones del simulador y aviso de desconexión. | Pruebas funcionales. |
-| Pruebas automatizadas | Suite P05/P06 existente. | Regresiones no detectadas. | Pruebas de roles, límites y cabeceras. | Maven con Java 11; Karma/ChromeHeadless; build Angular de producción. | **VERIFICADO:** 49 pruebas backend y 29 frontend aprobadas; build correcto. | Pruebas funcionales. |
+| Pruebas automatizadas | Suite P05/P06 existente. | Regresiones no detectadas. | Pruebas de roles, límites y cabeceras. | Maven con Java 11; Karma/ChromeHeadless con Node 18.20.8; build Angular de producción. | **VERIFICADO:** 50 pruebas backend y 29 frontend aprobadas, salida 0; build correcto. | Pruebas funcionales. |
 
 La primera ejecución de las pruebas nuevas falló por el orden de argumentos de un `String.format` del constructor de datos de prueba. Se corrigió la prueba y la suite backend completa se repitió satisfactoriamente.
 
+## SCA y regresión final
+
+El 27 de noviembre de 2026 se consultaron 94 dependencias Maven resueltas con un script de consulta de la API OSV, antes y después de actualizar PostgreSQL JDBC de 42.3.8 a 42.7.15 y Tomcat embebido de 9.0.83 a 9.0.124. Los avisos únicos bajaron de **120 a 77**; las coincidencias por dependencia pasaron de 122 a 79. Una coincidencia no demuestra por sí sola que el código vulnerable sea explotable. La consulta no sustituye una auditoría exhaustiva ni un análisis de imágenes de contenedor.
+
+| Aviso o control | Evaluación y evidencia | Estado |
+|---|---|---|
+| PostgreSQL JDBC, [CVE-2024-1597](https://github.com/pgjdbc/pgjdbc/security/advisories/GHSA-24rp-q3w6-vc56) | No apareció en la consulta OSV posterior; 42.7.15 se confirmó en el árbol Maven y el JAR. La explotación original requiere condiciones específicas, incluido el modo simple. | **CORREGIDO Y VERIFICADO** para este aviso. |
+| Tomcat, [CVE-2025-24813](https://tomcat.apache.org/security-9.html) | No apareció en la consulta OSV posterior; 9.0.124 se confirmó en el árbol Maven y el JAR. | **CORREGIDO Y VERIFICADO** para este aviso, no para todos los riesgos de Tomcat. |
+| Spring Security, [CVE-2026-22732](https://spring.io/security/cve-2026-22732/) | Se configuró la escritura anticipada de cabeceras recomendada por el proveedor, con prueba del filtro y respuestas reales. Spring Security permanece en 5.7.11 y el aviso no se elimina del SCA. La escritura anticipada cambia el comportamiento de sobrescritura de cabeceras de caché. | **MITIGADO**, no corregido mediante actualización. |
+| Spring Web CVE-2016-1000027; Spring MVC CVE-2026-47884; Spring Security CVE-2024-38821 | No se encontró uso de HTTP Invoker, vistas XSLT ni WebFlux en el código y dependencias inspeccionados, respectivamente. | **NO APLICABLE POR CONDICIONES OBSERVADAS**; reevaluar si cambia la arquitectura. |
+| Tomcat CVE-2026-133325 | La condición publicada requiere clúster con TLS-PSK y TLS 1.3; no se encontró esa configuración en el código y Compose inspeccionados. | **NO APLICABLE POR CONDICIONES OBSERVADAS**; no es una auditoría exhaustiva de configuración externa. |
+| Angular/npm | `npm audit --package-lock-only`: 55 avisos totales; con `--omit=dev`, 8. Angular permanece en 16.2.12; no se han corregido estos avisos. | **PENDIENTE** de revisión y remediación compatible. |
+| Material sensible | Se agregaron exclusiones para claves, certificados y bases SQLite locales; `git check-ignore` se probó con nombres ficticios. | **VERIFICADO** para las reglas probadas; no garantiza ausencia de secretos. |
+
+La regresión final ejecutó `mvn clean test` con Java 11: **50 pruebas aprobadas**. Con Node 18.20.8, Karma 6.4.4 y ChromeHeadless se ejecutaron **29 pruebas aprobadas con salida 0**, además de la compilación de producción. Una ejecución anterior mostró 29 éxitos pero quedó abierta y terminó por timeout: el lanzador envolvente de Brave dejó procesos del navegador; al indicar el ejecutable real en `CHROME_BIN`, la suite terminó normalmente. El recorrido posterior en Compose aislado comprobó respuestas 200, 201, 400, 401 y 403, cabeceras y caché directamente y por Nginx, telemetría ficticia y ambos roles. En navegador, ambos roles mostraron la telemetría sin eventos CSP observados; las capturas temporales no se conservaron.
+
 ## Límites y pendientes
 
-- **PENDIENTE:** TLS y HSTS conjuntamente para un despliegue HTTPS. HTTP Basic en HTTP se limita al laboratorio local.
+- **PENDIENTE:** TLS y HSTS conjuntamente para un despliegue HTTPS. HTTP Basic no cifra credenciales y su uso por HTTP se limita al laboratorio local; HSTS no se habilita en HTTP.
 - **NO_VERIFICADO:** despliegue integrado del frontend y backend originales sobre el volumen existente; los recorridos completos se ejecutaron en entornos aislados.
-- **NO_VERIFICADO:** auditoría exhaustiva de secretos, archivos binarios y dependencias. Una búsqueda acotada no encontró patrones evidentes de claves privadas o tokens.
-- **PENDIENTE:** evidencia individual atribuible a cada integrante y guía final de despliegue, limpieza y rollback.
+- **NO_VERIFICADO:** auditoría exhaustiva de secretos, archivos binarios, dependencias e imágenes; persisten 77 avisos únicos Maven/OSV y avisos npm por analizar individualmente.
+- **PENDIENTE:** evidencia individual atribuible y validada por cada integrante; el rollback integral con reconstrucción y recuperación real permanece pendiente. La guía de despliegue está disponible en [03-guia-despliegue.md](03-guia-despliegue.md).
 - **NO_VERIFICADO:** configuración integral de Nginx sin privilegios y pruebas de TLS/HSTS.
