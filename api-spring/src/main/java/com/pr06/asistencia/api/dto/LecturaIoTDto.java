@@ -8,8 +8,8 @@ public class LecturaIoTDto {
     @NotNull @Min(1) public Integer idDispositivo;
     @NotNull @Min(1) public Integer idSesion;
     @NotNull public OffsetDateTime fechaHora;
-    @NotBlank public String variable;
-    @NotBlank public String unidad;
+    @NotBlank @Size(max = 20) public String variable;
+    @NotBlank @Size(max = 20) public String unidad;
     @NotNull @DecimalMin("0") @DecimalMax("100") public BigDecimal valor;
-    @NotBlank public String origen;
+    @NotBlank @Size(max = 30) public String origen;
 }

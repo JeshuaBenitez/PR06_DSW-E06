@@ -12,6 +12,12 @@ coverage/
 
 # Archivos temporales y registros
 *.log
+*.dump
+*.dump.gz
+*.pgdump
+*.backup
+*.bak
+*.sql.gz
 *.tmp
 *.temp
 *.swp

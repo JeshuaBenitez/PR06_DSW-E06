@@ -43,6 +43,9 @@ async function main() {
       return result.result.value;
     }
     await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "window.__cspViolations=[]; document.addEventListener('securitypolicyviolation', e => window.__cspViolations.push(e.violatedDirective));"
+    });
     await send('Page.navigate', { url: config.url });
     for (let i = 0; i < 100; i++) {
       if (await evaluate("!!document.querySelector('#usuario-basic')")) break;
@@ -56,6 +59,10 @@ async function main() {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
     if (!ok) throw new Error('La SPA no mostró la lectura autenticada esperada');
+    const violations = await evaluate('window.__cspViolations');
+    if (violations.length !== 0) {
+      throw new Error('La SPA produjo una violación de CSP: ' + violations.join(', '));
+    }
     const screenshot = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(config.screenshot, Buffer.from(screenshot.data, 'base64'));
     if (config.checkDisconnect) {

@@ -60,9 +60,30 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-compose-') as tmp_dir:
             headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=8) as response:
+                comprobar_cabeceras(response.headers)
                 return response.status, json.load(response)
         except urllib.error.HTTPError as error:
+            comprobar_cabeceras(error.headers)
             return error.code, json.load(error)
+
+    def comprobar_cabeceras(headers):
+        assert headers.get('X-Content-Type-Options') == 'nosniff'
+        assert headers.get('X-Frame-Options') == 'DENY'
+        assert headers.get('Referrer-Policy') == 'no-referrer'
+        assert headers.get('Permissions-Policy') == 'camera=(), microphone=(), geolocation=()'
+        csp = headers.get('Content-Security-Policy', '')
+        assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp
+        assert headers.get('Strict-Transport-Security') is None
+
+    def comprobar_frontend():
+        url = f'http://127.0.0.1:{PORTS["PR06_FRONTEND_PORT"]}/'
+        with urllib.request.urlopen(url, timeout=8) as response:
+            comprobar_cabeceras(response.headers)
+            assert b'<app-root>' in response.read()
+        request = urllib.request.Request(url + 'api/health', headers={'Origin': 'https://externo.example'})
+        with urllib.request.urlopen(request, timeout=8) as response:
+            comprobar_cabeceras(response.headers)
+            assert response.headers.get('Access-Control-Allow-Origin') is None
 
     try:
         with (tmp / 'build.log').open('w') as build_log:
@@ -78,6 +99,8 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-compose-') as tmp_dir:
             time.sleep(1)
         else:
             raise RuntimeError('Frontend/API no alcanzaron salud HTTP 200')
+
+        comprobar_frontend()
 
         anonimo = http('GET', '/api/sesiones')
         consulta = http('GET', '/api/sesiones', consultor=True)
@@ -95,6 +118,7 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-compose-') as tmp_dir:
             'variable': 'AFORO', 'unidad': 'personas', 'valor': 26, 'origen': 'SIMULADOR_HTTP'}
         sin_clave = http('POST', '/api/telemetria', lectura)
         invalida = http('POST', '/api/telemetria', {**lectura, 'valor': 101}, True)
+        extensa = http('POST', '/api/telemetria', {**lectura, 'variable': 'A' * 21}, True)
         creada = http('POST', '/api/telemetria', lectura, True)
         historial = http('GET', '/api/telemetria?sesionId=1', authenticated=True)
         sql = run(compose + ['exec', '-T', 'db', 'psql', '-U', DB_USER, '-d', DB_NAME,
@@ -102,7 +126,8 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-compose-') as tmp_dir:
             capture_output=True, text=True).stdout.strip()
         version = run(compose + ['exec', '-T', 'db', 'psql', '-U', DB_USER, '-d', DB_NAME,
             '-tAc', 'SHOW server_version'], capture_output=True, text=True).stdout.strip()
-        assert sin_clave[0] == 401 and invalida[0] == 400 and creada[0] == 201
+        assert sin_clave[0] == 401 and invalida[0] == 400 and extensa[0] == 400 and creada[0] == 201
+        assert extensa[1]['codigo'] == 'DATOS_INVALIDOS'
         assert historial[0] == 200 and len(historial[1]) == 1 and int(sql) == 1
         assert creada[1]['alerta'] == 'AFORO_ALTO' and version.startswith('16.')
 

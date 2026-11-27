@@ -30,6 +30,37 @@ class TelemetriaControllerTest {
     @Autowired MockMvc mvc;
     @MockBean TelemetriaService service;
 
+    @Test void rechazaCadenasQueExcedenColumnasYValoresFueraDeRango() throws Exception {
+        String[] cuerpos = {
+            solicitud("A".repeat(21), "personas", "SIMULADOR_HTTP", 26),
+            solicitud("AFORO", "A".repeat(21), "SIMULADOR_HTTP", 26),
+            solicitud("AFORO", "personas", "A".repeat(31), 26),
+            solicitud("AFORO", "personas", "SIMULADOR_HTTP", 101),
+            solicitud("AFORO", "personas", "SIMULADOR_HTTP", -1)
+        };
+        for (String cuerpo : cuerpos) {
+            mvc.perform(post("/telemetria").with(httpBasic("operador-prueba", "clave-prueba-segura"))
+                    .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("DATOS_INVALIDOS"))
+                .andExpect(jsonPath("$.mensaje").value("Los datos enviados no son válidos."));
+        }
+        verifyNoInteractions(service);
+    }
+
+    @Test void aceptaLongitudesMaximasEnLaCapaDeValidacion() throws Exception {
+        when(service.guardar(any())).thenReturn(new LecturaIoTRespuesta(1L, 1, 1,
+            OffsetDateTime.parse("2026-11-14T12:00:00Z"), "AFORO", "personas", BigDecimal.ZERO, "SIMULADOR_HTTP"));
+        mvc.perform(post("/telemetria").with(httpBasic("operador-prueba", "clave-prueba-segura"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(solicitud("A".repeat(20), "B".repeat(20), "C".repeat(30), 0)))
+            .andExpect(status().isCreated());
+    }
+
+    private String solicitud(String variable, String unidad, String origen, int valor) {
+        return String.format("{\"idDispositivo\":1,\"idSesion\":1,\"fechaHora\":\"2026-11-14T12:00:00Z\",\"variable\":\"%s\",\"unidad\":\"%s\",\"valor\":%d,\"origen\":\"%s\"}", variable, unidad, valor, origen);
+    }
+
     @Test void rolesProtegenTelemetria() throws Exception {
         when(service.listar(eq(1), any())).thenReturn(Collections.emptyList());
         mvc.perform(get("/telemetria").with(httpBasic("consultor-prueba", "consultor-clave-prueba")))

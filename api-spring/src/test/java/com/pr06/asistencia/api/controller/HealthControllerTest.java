@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 import com.pr06.asistencia.api.config.BasicAuthenticationEntryPoint;
 import com.pr06.asistencia.api.config.SecurityConfig;
@@ -49,9 +50,23 @@ class HealthControllerTest {
 
         mockMvc.perform(get("/health"))
             .andExpect(status().isOk())
+            .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+            .andExpect(header().string("X-Frame-Options", "DENY"))
+            .andExpect(header().string("Referrer-Policy", "no-referrer"))
+            .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=()"))
+            .andExpect(header().doesNotExist("Strict-Transport-Security"))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.estado").value("OK"))
             .andExpect(jsonPath("$.baseDatos").value("DISPONIBLE"));
+    }
+
+    @Test
+    void origenExternoNoRecibePermisoCors() throws Exception {
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.isValid(2)).thenReturn(true);
+        mockMvc.perform(get("/health").header("Origin", "https://externo.example"))
+            .andExpect(status().isOk())
+            .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     @Test

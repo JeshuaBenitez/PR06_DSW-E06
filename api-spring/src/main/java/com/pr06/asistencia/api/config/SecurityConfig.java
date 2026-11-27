@@ -17,6 +17,8 @@ import org.springframework.util.Assert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pr06.asistencia.api.dto.ErrorDto;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 @Configuration
 public class SecurityConfig {
@@ -28,6 +30,12 @@ public class SecurityConfig {
             ObjectMapper objectMapper)
             throws Exception {
         http
+            .headers()
+                .referrerPolicy(ReferrerPolicy.NO_REFERRER)
+                .and()
+                .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
+                    "camera=(), microphone=(), geolocation=()"))
+                .and()
             .csrf()
                 .ignoringAntMatchers("/registros", "/sesiones/*/estado", "/telemetria")
                 .and()
