@@ -1,6 +1,7 @@
 package com.pr06.asistencia.api.controller;
 
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +22,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.HeaderWriterFilter;
 
 @WebMvcTest(HealthController.class)
 @Import({
@@ -37,11 +42,29 @@ class HealthControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private SecurityFilterChain securityFilterChain;
+
     @MockBean
     private DataSource dataSource;
 
     @MockBean
     private Connection connection;
+
+    @Test
+    void escribeCabecerasAntesDeContinuarLaCadena() throws Exception {
+        HeaderWriterFilter filtro = securityFilterChain.getFilters().stream()
+            .filter(HeaderWriterFilter.class::isInstance)
+            .map(HeaderWriterFilter.class::cast)
+            .findFirst().orElseThrow();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filtro.doFilter(request, response, (req, res) -> {
+            assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+            assertEquals("no-cache, no-store, max-age=0, must-revalidate",
+                response.getHeader("Cache-Control"));
+        });
+    }
 
     @Test
     void devuelve200CuandoPostgresqlEstaDisponible() throws Exception {

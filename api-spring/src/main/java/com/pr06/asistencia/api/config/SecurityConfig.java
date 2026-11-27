@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.ObjectPostProcessor;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,6 +14,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.util.Assert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pr06.asistencia.api.dto.ErrorDto;
@@ -29,6 +31,14 @@ public class SecurityConfig {
             BasicAuthenticationEntryPoint authenticationEntryPoint,
             ObjectMapper objectMapper)
             throws Exception {
+        // Workaround oficial para CVE-2026-22732: escribir antes de invocar la cadena.
+        http.headers().addObjectPostProcessor(new ObjectPostProcessor<HeaderWriterFilter>() {
+            @Override
+            public <O extends HeaderWriterFilter> O postProcess(O filter) {
+                filter.setShouldWriteHeadersEagerly(true);
+                return filter;
+            }
+        });
         http
             .headers()
                 .referrerPolicy(ReferrerPolicy.NO_REFERRER)

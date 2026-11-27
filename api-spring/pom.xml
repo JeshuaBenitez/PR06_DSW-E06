@@ -20,6 +20,8 @@
     <properties>
         <java.version>11</java.version>
         <maven.compiler.release>11</maven.compiler.release>
+        <postgresql.version>42.7.15</postgresql.version>
+        <tomcat.version>9.0.124</tomcat.version>
     </properties>
 
     <dependencies>
