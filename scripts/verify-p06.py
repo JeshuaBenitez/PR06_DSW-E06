@@ -13,8 +13,6 @@ import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = ROOT / 'docs/P06/evidencia'
-EVIDENCE.mkdir(parents=True, exist_ok=True)
 PG_BIN = Path(os.getenv('PG_BIN', '/usr/lib/postgresql/17/bin'))
 db_engine = os.getenv('P06_DB_ENGINE', 'local')
 pg_port = '55439'
@@ -52,10 +50,12 @@ def wait_url(url, tries=80):
 
 with tempfile.TemporaryDirectory(prefix='pr06-p06-') as tmp:
     tmp = Path(tmp)
+    EVIDENCE = tmp
     try:
         if db_engine == 'docker16':
             container_name = 'pr06-p06-verify-' + uuid.uuid4().hex[:10]
             run(['docker', 'run', '--rm', '-d', '--name', container_name,
+                '--tmpfs', '/var/lib/postgresql/data',
                 '-p', f'127.0.0.1:{pg_port}:5432', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',
                 'postgres:16-alpine'], stdout=subprocess.DEVNULL)
             for _ in range(40):
@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-') as tmp:
                    DB_USER=db_user, DB_PASSWORD='',
                    API_BASIC_USER=user, API_BASIC_PASSWORD=password, SERVER_PORT=api_port)
         api_log = open(tmp/'api.log', 'w')
-        children.append(subprocess.Popen(['/usr/lib/jvm/java-11-openjdk-amd64/bin/java', '-jar',
+        java = str(Path(os.environ['JAVA_HOME'])/'bin/java') if os.getenv('JAVA_HOME') else 'java'
+        children.append(subprocess.Popen([java, '-jar',
             str(ROOT/'api-spring/target/api-spring-0.0.1-SNAPSHOT.jar')], env=env, stdout=api_log, stderr=subprocess.STDOUT))
         wait_url('http://127.0.0.1:8080/api/health')
 
@@ -124,15 +125,10 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-') as tmp:
         children.append(subprocess.Popen(['npm', 'start', '--', '--host', '127.0.0.1', '--port', '4200'],
             cwd=ROOT/'frontend-angular', stdout=frontend_log, stderr=subprocess.STDOUT))
         wait_url('http://127.0.0.1:4200/')
-        def capturar(nombre):
-            run(['google-chrome', '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-                '--disable-dev-shm-usage', f'--user-data-dir={tmp}/chrome-{nombre}',
-                '--window-size=1440,1100', '--virtual-time-budget=7000',
-                f'--screenshot={EVIDENCE}/P06_EQUIPO_DSW-E06-{nombre}.png',
-                'http://127.0.0.1:4200/telemetria'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        capturar('dashboard')
-        time.sleep(32)
-        capturar('desconectado')
+        browser_config = {'url': 'http://127.0.0.1:4200/telemetria', 'user': user,
+            'password': password, 'profile': str(tmp/'chrome'), 'screenshot': str(tmp/'dashboard.png'),
+            'checkDisconnect': True, 'disconnectedScreenshot': str(tmp/'desconectado.png')}
+        run(['node', ROOT/'scripts/verify-p06-browser.cjs'], input=json.dumps(browser_config), text=True)
         print(f'VERIFICADO: 401, 400, 201, {len(emisiones)} emisiones, GET, {sql} filas, '
               f'PostgreSQL {resultado["postgresVersion"]}, dashboard y desconexión capturados')
     finally:
