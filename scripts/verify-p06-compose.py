@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-compose-') as tmp_dir:
         sin_clave = http('POST', '/api/telemetria', lectura)
         invalida = http('POST', '/api/telemetria', {**lectura, 'valor': 101}, True)
         creada = http('POST', '/api/telemetria', lectura, True)
-        historial = http('GET', '/api/telemetria?sesionId=1')
+        historial = http('GET', '/api/telemetria?sesionId=1', authenticated=True)
         sql = run(compose + ['exec', '-T', 'db', 'psql', '-U', DB_USER, '-d', DB_NAME,
             '-tAc', 'SELECT COUNT(*) FROM lectura_iot WHERE id_sesion=1'],
             capture_output=True, text=True).stdout.strip()

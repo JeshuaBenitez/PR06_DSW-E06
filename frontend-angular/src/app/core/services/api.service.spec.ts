@@ -62,7 +62,7 @@ describe('ApiService', () => {
     expect(respuesta).toEqual(salud);
   });
 
-  it('usa las rutas GET públicas sin enviar Authorization', () => {
+  it('envía Basic en las consultas protegidas', () => {
     autenticacion.establecerCredenciales('usuario', 'clave');
 
     api.listarSesiones().subscribe();
@@ -76,9 +76,13 @@ describe('ApiService', () => {
     ].forEach((url) => {
       const request = httpTesting.expectOne(url);
       expect(request.request.method).toBe('GET');
-      expect(request.request.headers.has('Authorization')).toBeFalse();
+      expect(request.request.headers.get('Authorization')).toBe(`Basic ${btoa('usuario:clave')}`);
       request.flush([]);
     });
+    api.listarTelemetria(1).subscribe();
+    const telemetria = httpTesting.expectOne('/api/telemetria?sesionId=1');
+    expect(telemetria.request.headers.get('Authorization')).toBe(`Basic ${btoa('usuario:clave')}`);
+    telemetria.flush([]);
   });
 
   it('permite enviar una operación protegida sin credenciales', () => {

@@ -94,6 +94,7 @@ export class RegistrarComponent implements OnInit {
         this.mensajeError.set(obtenerMensajeHttp(error, {
           400: 'Los datos enviados no son válidos.',
           401: 'Se requieren credenciales válidas para registrar la entrada.',
+          403: 'Su usuario no tiene permisos para registrar entradas.',
           404: 'La sesión o el participante ya no existe.',
           409: 'El participante ya tiene una entrada en esta sesión.'
         }, 'No fue posible registrar la entrada.'));

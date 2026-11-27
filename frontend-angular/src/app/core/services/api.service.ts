@@ -24,19 +24,23 @@ export class ApiService {
   }
 
   listarSesiones(): Observable<Sesion[]> {
-    return this.http.get<Sesion[]>(`${API_BASE_URL}/sesiones`);
+    const url = `${API_BASE_URL}/sesiones`;
+    return this.http.get<Sesion[]>(url, this.opcionesProtegidas(url));
   }
 
   listarParticipantesActivos(): Observable<Participante[]> {
-    return this.http.get<Participante[]>(`${API_BASE_URL}/participantes`);
+    const url = `${API_BASE_URL}/participantes`;
+    return this.http.get<Participante[]>(url, this.opcionesProtegidas(url));
   }
 
   listarRegistros(): Observable<Registro[]> {
-    return this.http.get<Registro[]>(`${API_BASE_URL}/registros`);
+    const url = `${API_BASE_URL}/registros`;
+    return this.http.get<Registro[]>(url, this.opcionesProtegidas(url));
   }
 
   listarTelemetria(sesionId: number): Observable<LecturaIoT[]> {
-    return this.http.get<LecturaIoT[]>(`${API_BASE_URL}/telemetria`, { params: { sesionId } });
+    const url = `${API_BASE_URL}/telemetria`;
+    return this.http.get<LecturaIoT[]>(url, { ...this.opcionesProtegidas(url), params: { sesionId } });
   }
 
   registrarEntrada(solicitud: RegistroEntrada): Observable<Registro> {

@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix='pr06-p06-') as tmp:
             salida_continua, _ = continuo.communicate(timeout=5)
         emisiones = [line for line in salida_continua.splitlines() if 'lectura=' in line]
         assert len(emisiones) >= 2, 'No se observaron al menos dos emisiones periódicas'
-        historial = request('GET', '/telemetria?sesionId=1')
+        historial = request('GET', '/telemetria?sesionId=1', authenticated=True)
         sql = subprocess.check_output(['psql', '-h', '127.0.0.1', '-p', pg_port, '-U', db_user, '-d', 'pr06_p06_verify',
             '-tAc', 'SELECT COUNT(*) FROM lectura_iot WHERE id_sesion=1'], text=True).strip()
         resultado = {'sinAutenticacion': no_auth[0], 'valorFueraDeRango': invalido[0],

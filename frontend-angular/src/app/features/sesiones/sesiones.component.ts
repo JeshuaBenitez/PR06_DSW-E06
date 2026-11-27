@@ -100,6 +100,7 @@ export class SesionesComponent implements OnInit {
         this.mensajeError.set(obtenerMensajeHttp(error, {
           400: 'El estado o identificador enviado no es válido.',
           401: 'Se requieren credenciales válidas para cambiar el estado.',
+          403: 'Su usuario no tiene permisos para cambiar el estado.',
           404: 'La sesión ya no existe.',
           409: 'El backend rechazó la transición de estado.'
         }, 'No fue posible cambiar el estado de la sesión.'));

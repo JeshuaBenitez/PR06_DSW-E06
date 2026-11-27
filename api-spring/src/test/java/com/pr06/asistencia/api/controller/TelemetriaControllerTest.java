@@ -25,16 +25,32 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(TelemetriaController.class)
 @Import({ApiExceptionHandler.class, SecurityConfig.class, BasicAuthenticationEntryPoint.class})
-@TestPropertySource(properties={"pr06.security.username=operador-prueba", "pr06.security.password=clave-prueba-segura"})
+@TestPropertySource(properties={"pr06.security.username=operador-prueba", "pr06.security.password=clave-prueba-segura", "pr06.security.consultor.username=consultor-prueba", "pr06.security.consultor.password=consultor-clave-prueba"})
 class TelemetriaControllerTest {
     @Autowired MockMvc mvc;
     @MockBean TelemetriaService service;
 
-    @Test void consultaPublicaDevuelveHistorialYAlerta() throws Exception {
+    @Test void rolesProtegenTelemetria() throws Exception {
+        when(service.listar(eq(1), any())).thenReturn(Collections.emptyList());
+        mvc.perform(get("/telemetria").with(httpBasic("consultor-prueba", "consultor-clave-prueba")))
+            .andExpect(status().isOk());
+        mvc.perform(get("/telemetria")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/telemetria").with(httpBasic("consultor-prueba", "consultor-clave-prueba"))
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+        when(service.guardar(any())).thenReturn(new LecturaIoTRespuesta(1L,1,1,
+            OffsetDateTime.parse("2026-11-14T12:00:00Z"),"AFORO","personas",new BigDecimal("26"),"SIMULADOR_HTTP"));
+        mvc.perform(post("/telemetria").with(httpBasic("operador-prueba", "clave-prueba-segura"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"idDispositivo\":1,\"idSesion\":1,\"fechaHora\":\"2026-11-14T12:00:00Z\",\"variable\":\"AFORO\",\"unidad\":\"personas\",\"valor\":26,\"origen\":\"SIMULADOR_HTTP\"}"))
+            .andExpect(status().isCreated());
+    }
+
+    @Test void consultaAutorizadaDevuelveHistorialYAlerta() throws Exception {
         when(service.listar(eq(1), any())).thenReturn(Collections.singletonList(
             new LecturaIoTRespuesta(7L,1,1,OffsetDateTime.parse("2026-11-14T12:00:00Z"),
                 "AFORO","personas",new BigDecimal("26"),"SIMULADOR_HTTP")));
-        mvc.perform(get("/telemetria").param("sesionId","1"))
+        mvc.perform(get("/telemetria").with(httpBasic("operador-prueba","clave-prueba-segura")).param("sesionId","1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].alerta").value("AFORO_ALTO"));
     }
 

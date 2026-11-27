@@ -14,6 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.util.Assert;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pr06.asistencia.api.dto.ErrorDto;
+import org.springframework.http.MediaType;
 
 @Configuration
 public class SecurityConfig {
@@ -21,7 +24,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            BasicAuthenticationEntryPoint authenticationEntryPoint)
+            BasicAuthenticationEntryPoint authenticationEntryPoint,
+            ObjectMapper objectMapper)
             throws Exception {
         http
             .csrf()
@@ -31,22 +35,29 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and()
             .authorizeRequests()
+                .antMatchers(HttpMethod.GET, "/health").permitAll()
                 .antMatchers(
                     HttpMethod.GET,
-                    "/health",
                     "/sesiones",
                     "/participantes",
-                    "/registros"
-                ).permitAll()
-                .antMatchers(HttpMethod.GET, "/telemetria").permitAll()
-                .antMatchers(HttpMethod.POST, "/telemetria").authenticated()
-                .antMatchers(HttpMethod.POST, "/registros").authenticated()
+                    "/registros",
+                    "/telemetria"
+                ).hasAnyRole("OPERADOR", "CONSULTOR")
+                .antMatchers(HttpMethod.POST, "/telemetria").hasRole("OPERADOR")
+                .antMatchers(HttpMethod.POST, "/registros").hasRole("OPERADOR")
                 .antMatchers(
                     HttpMethod.PATCH,
                     "/sesiones/*/estado"
-                ).authenticated()
+                ).hasRole("OPERADOR")
                 .anyRequest().denyAll()
                 .and()
+            .exceptionHandling().accessDeniedHandler((request, response, exception) -> {
+                response.setStatus(403);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setCharacterEncoding("UTF-8");
+                objectMapper.writeValue(response.getOutputStream(),
+                    new ErrorDto("ACCESO_DENEGADO", "No tiene permisos para esta operación."));
+            }).and()
             .httpBasic()
                 .authenticationEntryPoint(authenticationEntryPoint);
         return http.build();
@@ -56,6 +67,8 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService(
             @Value("${pr06.security.username}") String username,
             @Value("${pr06.security.password}") String password,
+            @Value("${pr06.security.consultor.username:}") String consultorUsername,
+            @Value("${pr06.security.consultor.password:}") String consultorPassword,
             PasswordEncoder passwordEncoder) {
         Assert.hasText(username, "API_BASIC_USER debe estar configurado");
         Assert.hasText(password, "API_BASIC_PASSWORD debe estar configurado");
@@ -63,7 +76,19 @@ public class SecurityConfig {
             .password(passwordEncoder.encode(password))
             .roles("OPERADOR")
             .build();
-        return new InMemoryUserDetailsManager(user);
+        boolean hasConsultorUsername = org.springframework.util.StringUtils.hasText(consultorUsername);
+        boolean hasConsultorPassword = org.springframework.util.StringUtils.hasText(consultorPassword);
+        Assert.isTrue(hasConsultorUsername == hasConsultorPassword,
+            "Configure ambas variables del consultor o ninguna");
+        InMemoryUserDetailsManager users = new InMemoryUserDetailsManager(user);
+        if (hasConsultorUsername) {
+            Assert.isTrue(!username.equalsIgnoreCase(consultorUsername),
+                "Los usuarios de operador y consultor deben ser distintos");
+            users.createUser(User.withUsername(consultorUsername)
+                .password(passwordEncoder.encode(consultorPassword))
+                .roles("CONSULTOR").build());
+        }
+        return users;
     }
 
     @Bean

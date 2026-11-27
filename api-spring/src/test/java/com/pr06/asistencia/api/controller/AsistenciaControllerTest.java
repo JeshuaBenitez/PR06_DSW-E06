@@ -47,7 +47,9 @@ import org.springframework.test.web.servlet.MockMvc;
 })
 @TestPropertySource(properties = {
     "pr06.security.username=operador-prueba",
-    "pr06.security.password=clave-prueba-segura"
+    "pr06.security.password=clave-prueba-segura",
+    "pr06.security.consultor.username=consultor-prueba",
+    "pr06.security.consultor.password=consultor-clave-prueba"
 })
 class AsistenciaControllerTest {
 
@@ -59,6 +61,24 @@ class AsistenciaControllerTest {
 
     @MockBean
     private AsistenciaService asistenciaService;
+
+    @Test
+    void consultorLeePeroNoPuedeEscribirYAnonimoNoLee() throws Exception {
+        when(asistenciaService.listarParticipantesActivos()).thenReturn(Collections.emptyList());
+        mockMvc.perform(get("/participantes").with(httpBasic("consultor-prueba", "consultor-clave-prueba")))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/registros").with(httpBasic("consultor-prueba", "consultor-clave-prueba"))
+                .contentType(MediaType.APPLICATION_JSON).content(solicitud(1, 2, "ENTRADA", null)))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"))
+            .andExpect(jsonPath("$.mensaje").isNotEmpty());
+        mockMvc.perform(patch("/sesiones/1/estado").with(httpBasic("consultor-prueba", "consultor-clave-prueba"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"EN_CURSO\"}"))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.codigo").value("ACCESO_DENEGADO"));
+        mockMvc.perform(get("/registros")).andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.codigo").value("NO_AUTORIZADO"));
+        mockMvc.perform(get("/registros").with(httpBasic("consultor-prueba", "incorrecta")))
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.codigo").value("NO_AUTORIZADO"));
+    }
 
     @Test
     void consultasResponden200ConEstructuraDelContrato() throws Exception {
@@ -81,14 +101,14 @@ class AsistenciaControllerTest {
             registroRespuesta()
         ));
 
-        mockMvc.perform(get("/sesiones"))
+        mockMvc.perform(get("/sesiones").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].idSesion").value(1))
             .andExpect(jsonPath("$[0].horaInicio").value("09:00:00"));
-        mockMvc.perform(get("/participantes"))
+        mockMvc.perform(get("/participantes").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].estado").value("ACTIVO"));
-        mockMvc.perform(get("/registros"))
+        mockMvc.perform(get("/registros").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].tipoRegistro").value("ENTRADA"));
     }
@@ -100,13 +120,13 @@ class AsistenciaControllerTest {
             .thenReturn(Collections.emptyList());
         when(asistenciaService.listarRegistros()).thenReturn(Collections.emptyList());
 
-        mockMvc.perform(get("/sesiones"))
+        mockMvc.perform(get("/sesiones").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isOk())
             .andExpect(content().json("[]"));
-        mockMvc.perform(get("/participantes"))
+        mockMvc.perform(get("/participantes").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isOk())
             .andExpect(content().json("[]"));
-        mockMvc.perform(get("/registros"))
+        mockMvc.perform(get("/registros").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isOk())
             .andExpect(content().json("[]"));
     }
@@ -190,7 +210,7 @@ class AsistenciaControllerTest {
         when(asistenciaService.listarRegistros())
             .thenThrow(new IllegalStateException("detalle interno"));
 
-        mockMvc.perform(get("/registros"))
+        mockMvc.perform(get("/registros").with(httpBasic(USUARIO, CLAVE)))
             .andExpect(status().isInternalServerError())
             .andExpect(jsonPath("$.codigo").value("ERROR_INTERNO"))
             .andExpect(jsonPath("$.mensaje").value("Ocurrió un error interno."))
