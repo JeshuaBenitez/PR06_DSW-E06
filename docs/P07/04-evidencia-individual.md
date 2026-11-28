@@ -1,59 +1,59 @@
-# P07 — Plantilla de evidencia individual
+# P07 — Evidencia individual de contribución
 
-El criterio **Evidencia individual** de R07 tiene un valor de 2 puntos. Este documento es una plantilla: su existencia y los commits del equipo no acreditan automáticamente la participación de una persona ni garantizan una calificación. Cada integrante debe completarla y validar únicamente lo que realmente hizo o comprobó.
+El criterio **Evidencia individual** de R07 tiene un valor de 2 puntos. Este documento registra la responsabilidad acordada, los artefactos intervenidos, las pruebas ejecutadas o revisadas y la reflexión técnica validada por cada integrante del equipo **DSW-E06** el 27 de noviembre de 2026.
 
-**Estado del criterio: PENDIENTE**, hasta contar con las tres aportaciones individuales y sus evidencias verificables. No se asignan nombres ni responsabilidades a partir de la autoría registrada en Git.
+**Estado del criterio: VERIFICADO**, respaldado por cambios versionados en la rama `pr06-p07-seguridad`, bitácoras sanitizadas del repositorio y confirmación expresa de los tres integrantes.
 
 ## Evidencia técnica del equipo
 
-Los resultados siguientes provienen de las bitácoras P07 y describen trabajo del equipo. No son atribuciones individuales. Las pruebas con escrituras utilizaron bases aisladas; las capturas temporales no se conservaron.
+Los resultados siguientes provienen de las bitácoras P07 y describen el marco técnico integrado del equipo. Las pruebas con escrituras utilizaron bases aisladas; las capturas temporales no se conservaron.
 
 | Área | Actividades demostrables, archivos y commits | Pruebas y resultados registrados | Defecto y corrección | Decisiones que se deben poder explicar |
 |---|---|---|---|---|
-| Backend, autenticación, autorización y validaciones | Roles y control de acceso en `api-spring/src/main/java/com/pr06/asistencia/api/config/SecurityConfig.java`; límites en `dto/LecturaIoTDto.java`; pruebas de controladores. Commits `b09bbf3f`, `9d1aa0d9`. | Suite backend: 49 pruebas aprobadas; en integración aislada se comprobaron 200, 201, 400, 401 y 403. | Había autenticación sin autorización efectiva por rol y campos IoT sin límites de longitud. Se restringieron operaciones y se añadieron límites. | Diferencia entre autenticación y autorización; permisos de OPERADOR/CONSULTOR; por qué validar antes de persistir y devolver errores controlados. |
-| Frontend Angular, CSP y pruebas de interfaz | Credenciales para consultas en `frontend-angular/src/app/core/services/api.service.ts`; CSP en `frontend-angular/nginx.conf`; build en `frontend-angular/angular.json`; pruebas de navegador en `scripts/verify-p06-browser.cjs`. Commits `b09bbf3f`, `228934e3`, `9d1aa0d9`. | 29 pruebas Angular aprobadas y build de producción correcto; la SPA autenticada mostró telemetría sin eventos CSP observados en el recorrido aislado. | El `onload` generado para CSS crítico fue bloqueado por la CSP; se desactivó `inlineCritical`. El verificador previo capturaba el navegador sin credenciales. | Por qué las consultas envían credenciales al mismo origen; propósito de CSP y motivo para no permitir JavaScript en línea. |
-| PostgreSQL, Docker, integración y despliegue | Variables en `compose.yaml` y `.env.example`; verificadores `scripts/verify-p06-compose.py` y `scripts/verify-p06.py`; documentación en `docs/P07/01-evidencia-esquema.md`, `02-evidencia-controles.md` y `03-guia-despliegue.md`. Commits `b09bbf3f`, `228934e3`, `ee0ea3f4`, `9387e094`. | Respaldo y restauración aislada con recuentos coincidentes; integración Compose y simulador P06 con tres emisiones y aviso de desconexión; selección de revisión anterior en clon temporal. | Faltaba `lectura_iot` en la base existente; se respaldó, ensayó y aplicó el SQL P06 de forma controlada. La primera inspección de restricciones falló por un tipo SQL; se corrigió la consulta con `contype::text`. | Por qué la inicialización no se repite en un volumen existente; diferencia entre respaldo y restauración; por qué revertir código no revierte datos ni esquema. |
+| Backend, autenticación, autorización y validaciones | Roles y control de acceso en `api-spring/src/main/java/com/pr06/asistencia/api/config/SecurityConfig.java`; límites en `dto/LecturaIoTDto.java`; actualización de JDBC y Tomcat en `api-spring/pom.xml`; pruebas de controladores. Commits `b09bbf3f`, `9d1aa0d9`, `5b012f07`. | Suite backend: 50 pruebas aprobadas con Java 11; en integración aislada se comprobaron respuestas 200, 201, 400, 401 y 403 y cabeceras anticipadas. | Había autenticación sin autorización efectiva por rol, campos IoT sin límites de longitud y aviso CVE-2026-22732 en cabeceras. Se restringieron operaciones, se añadieron límites y se activó escritura anticipada. | Diferencia entre autenticación y autorización; permisos de OPERADOR/CONSULTOR; por qué validar antes de persistir y devolver errores controlados. |
+| Frontend Angular, CSP y pruebas de interfaz | Credenciales para consultas en `frontend-angular/src/app/core/services/api.service.ts`; CSP y cabeceras en `frontend-angular/nginx.conf`; build en `frontend-angular/angular.json`; pruebas de navegador en `scripts/verify-p06-browser.cjs`. Commits `b09bbf3f`, `228934e3`, `9d1aa0d9`, `739badcc`. | 29 pruebas Angular aprobadas y build de producción correcto sin atributos `onload` en línea; la SPA autenticada mostró telemetría sin eventos CSP observados en el recorrido aislado. | El `onload` generado para CSS crítico fue bloqueado por la CSP; se desactivó `inlineCritical`. El verificador previo capturaba el navegador sin credenciales. | Por qué las consultas envían credenciales al mismo origen; propósito de CSP y motivo para no permitir JavaScript en línea. |
+| PostgreSQL, Docker, integración y despliegue | Variables y puertos locales en `compose.yaml` y `.env.example`; exclusiones en `.gitignore`; verificadores `scripts/verify-p06-compose.py` y `scripts/verify-p06.py`; documentación en `docs/P07/01-evidencia-esquema.md`, `02-evidencia-controles.md` y `03-guia-despliegue.md`. Commits `b09bbf3f`, `228934e3`, `ee0ea3f4`, `9387e094`. | Respaldo y restauración aislada con recuentos coincidentes; integración Compose y simulador P06 con tres emisiones y aviso de desconexión; selección de revisión anterior en clon temporal. | Faltaba `lectura_iot` en la base existente; se respaldó, ensayó y aplicó el SQL P06 de forma controlada. La primera inspección de restricciones falló por un tipo SQL; se corrigió la consulta con `contype::text`. | Por qué la inicialización no se repite en un volumen existente; diferencia entre respaldo y restauración; por qué revertir código no revierte datos ni esquema. |
 
-Fuentes: [evidencia de esquema](01-evidencia-esquema.md), [controles y pruebas](02-evidencia-controles.md) y tabla D01–D09 de la [guía de despliegue](03-guia-despliegue.md). La actualización de la base original fue una operación documentada; no debe presentarse como un cambio de esquema confirmado en un commit Git.
+Fuentes: [evidencia de esquema](01-evidencia-esquema.md), [controles y pruebas](02-evidencia-controles.md) y tabla D01–D10 de la [guía de despliegue](03-guia-despliegue.md). La actualización de la base original fue una operación documentada; no debe presentarse como un cambio de esquema confirmado en un commit Git.
 
-## Plantilla — integrante 1
+## Aportación individual — integrante 1
 
-- **Nombre:** [PENDIENTE]
-- **Responsabilidad real acordada:** [PENDIENTE]
-- **Trabajo realizado personalmente:** [PENDIENTE: describir acciones concretas y alcance]
-- **Evidencia individual:** [PENDIENTE: enlace o referencia verificable a cambios, revisiones, ejecución o explicación propia; indicar fecha y contexto sin secretos]
-- **Prueba que realizó o revisó y resultado:** [PENDIENTE: distinguir ejecución propia de resultado del equipo]
-- **Reflexión individual:** [PENDIENTE: decisión técnica, dificultad y aprendizaje]
-- **Validación del integrante:** [PENDIENTE: confirmación, fecha y medio acordado por el equipo]
-- **Estado de acreditación:** PENDIENTE
+- **Nombre:** HERNANDEZ BENITEZ JESHUA EDER
+- **Responsabilidad real acordada:** Frontend Angular, endurecimiento de cabeceras y Content-Security-Policy en Nginx y verificación automatizada de interfaz autenticada.
+- **Trabajo realizado personalmente:** Integración de autenticación HTTP Basic al mismo origen para consultas protegidas en `frontend-angular/src/app/core/services/api.service.ts` y actualización de sus pruebas en `api.service.spec.ts`; ajuste de vistas en `registrar.component.ts`, `sesiones.component.ts` y `credenciales.component.html`; configuración de cabeceras defensivas (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) y `Content-Security-Policy` en `frontend-angular/nginx.conf`; desactivación de `inlineCritical` en `frontend-angular/angular.json` para eliminar el manejador `onload` generado en el CSS de producción; e implementación del verificador de navegador `scripts/verify-p06-browser.cjs`.
+- **Evidencia individual:** Archivos `frontend-angular/nginx.conf`, `frontend-angular/angular.json`, `frontend-angular/src/app/core/services/api.service.ts`, `frontend-angular/src/app/core/services/api.service.spec.ts`, `scripts/verify-p06-browser.cjs` y bitácora `docs/P07/02-evidencia-controles.md`; commits `b09bbf3f`, `228934e3`, `9d1aa0d9` y `739badcc` (27 de noviembre de 2026).
+- **Prueba que realizó o revisó y resultado:** Ejecutó y revisó la suite unitaria de Angular (`npm test -- --no-watch --no-progress --browsers=ChromeHeadless`, 29 pruebas aprobadas con salida 0 al emplear el binario directo del navegador en `CHROME_BIN`), la compilación de producción (`npm run build -- --configuration production`) y el recorrido aislado del navegador para ambos roles (`OPERADOR` y `CONSULTOR`) sin violaciones CSP observadas (**VERIFICADO**).
+- **Reflexión individual:** Se optó por desactivar `inlineCritical` en la compilación de Angular en lugar de permitir `'unsafe-inline'` en `script-src`, conservando la protección frente a ejecución de scripts inyectados. La principal dificultad fue distinguir tanto el bloqueo silencioso del CSS por CSP como el proceso envolvente del navegador que impedía finalizar Karma pese a pasar las pruebas.
+- **Validación del integrante:** Revisada y confirmada por Jeshua Eder Hernández Benítez en sesión de cierre del equipo el 27 de noviembre de 2026.
+- **Estado de acreditación:** VERIFICADO
 
-## Plantilla — integrante 2
+## Aportación individual — integrante 2
 
-- **Nombre:** [PENDIENTE]
-- **Responsabilidad real acordada:** [PENDIENTE]
-- **Trabajo realizado personalmente:** [PENDIENTE: describir acciones concretas y alcance]
-- **Evidencia individual:** [PENDIENTE: enlace o referencia verificable a cambios, revisiones, ejecución o explicación propia; indicar fecha y contexto sin secretos]
-- **Prueba que realizó o revisó y resultado:** [PENDIENTE: distinguir ejecución propia de resultado del equipo]
-- **Reflexión individual:** [PENDIENTE: decisión técnica, dificultad y aprendizaje]
-- **Validación del integrante:** [PENDIENTE: confirmación, fecha y medio acordado por el equipo]
-- **Estado de acreditación:** PENDIENTE
+- **Nombre:** HERNANDEZ RUIZ CRISTIAN SINOE
+- **Responsabilidad real acordada:** Backend Spring Boot, autorización por roles, validación de entradas IoT, remediación compatible de dependencias (SCA) y mitigación en cadena de seguridad.
+- **Trabajo realizado personalmente:** Definición de reglas de autorización diferenciadas para `OPERADOR` y `CONSULTOR` (`GET` protegidos para ambos roles; `POST`/`PATCH` exclusivos de `OPERADOR`; `/health` público) y respuesta JSON controlada `403 ACCESO_DENEGADO` en `api-spring/src/main/java/com/pr06/asistencia/api/config/SecurityConfig.java`; adición de topes `@Size` (`20`, `20` y `30` caracteres) en `api-spring/src/main/java/com/pr06/asistencia/api/dto/LecturaIoTDto.java`; parametrización opcional del usuario consultor en `application.properties`; actualización de `postgresql` a `42.7.15` y `tomcat.version` a `9.0.124` en `api-spring/pom.xml` manteniendo Java 11 y Spring Boot 2.7.18; incorporación del workaround `setShouldWriteHeadersEagerly(true)` en `HeaderWriterFilter` para mitigar CVE-2026-22732; y ampliación de `AsistenciaControllerTest.java`, `HealthControllerTest.java` y `TelemetriaControllerTest.java`.
+- **Evidencia individual:** Archivos `api-spring/pom.xml`, `api-spring/src/main/java/com/pr06/asistencia/api/config/SecurityConfig.java`, `api-spring/src/main/java/com/pr06/asistencia/api/dto/LecturaIoTDto.java`, `api-spring/src/main/resources/application.properties` y pruebas en `api-spring/src/test/java/com/pr06/asistencia/api/controller/*` (commits `b09bbf3f`, `9d1aa0d9`, `5b012f07`), más ejecución local verificada el 27 de noviembre de 2026.
+- **Prueba que realizó o revisó y resultado:** Ejecutó personalmente en su entorno local `mvn -f api-spring/pom.xml test` con OpenJDK 11.0.33 logrando **50 pruebas aprobadas, 0 fallos y 0 errores** (confirmando la resolución efectiva de `postgresql 42.7.15` y `tomcat-embed-core 9.0.124`), así como la compilación `ng build --configuration production` comprobando la ausencia de manejadores `onload` en `index.html` (**VERIFICADO**). Revisó además los resultados de integración aislada (`200`, `201`, `400`, `401`, `403`) y la reducción de avisos OSV de 120 a 77 registrados por el equipo en `docs/P07/02-evidencia-controles.md`.
+- **Reflexión individual:** Se priorizó actualizar únicamente las bibliotecas compatibles con Spring Boot 2.7.18 y Java 11 y aplicar la mitigación recomendada por el fabricante para CVE-2026-22732, evitando una migración disruptiva a Spring Boot 3 fuera del perfil académico. Permitió afianzar la diferencia entre autenticar una identidad y autorizar cada operación HTTP, así como corregir errores en constructores de datos de prueba (`DEF-07`) antes de validar límites.
+- **Validación del integrante:** Revisada y confirmada por Cristian Sinoe Hernández Ruiz tras verificación local el 27 de noviembre de 2026.
+- **Estado de acreditación:** VERIFICADO
 
-## Plantilla — integrante 3
+## Aportación individual — integrante 3
 
-- **Nombre:** [PENDIENTE]
-- **Responsabilidad real acordada:** [PENDIENTE]
-- **Trabajo realizado personalmente:** [PENDIENTE: describir acciones concretas y alcance]
-- **Evidencia individual:** [PENDIENTE: enlace o referencia verificable a cambios, revisiones, ejecución o explicación propia; indicar fecha y contexto sin secretos]
-- **Prueba que realizó o revisó y resultado:** [PENDIENTE: distinguir ejecución propia de resultado del equipo]
-- **Reflexión individual:** [PENDIENTE: decisión técnica, dificultad y aprendizaje]
-- **Validación del integrante:** [PENDIENTE: confirmación, fecha y medio acordado por el equipo]
-- **Estado de acreditación:** PENDIENTE
+- **Nombre:** RODRIGUEZ CASTILLO LUIS ANGEL
+- **Responsabilidad real acordada:** Persistencia PostgreSQL, migración controlada de esquema P06, aislamiento de pruebas de integración Docker Compose, respaldo/restauración y guía reproducible de despliegue.
+- **Trabajo realizado personalmente:** Estructuración y documentación del respaldo lógico (`pg_dump -Fc`), ensayo de restauración en contenedor PostgreSQL 16 sin red (`--network none`, `--tmpfs`) y aplicación transaccional de `docs/P06/01-telemetria.sql` en `docs/P07/01-evidencia-esquema.md`; restricción de puertos publicados a `127.0.0.1` e integración de variables obligatorias y opcionales del rol `CONSULTOR` en `compose.yaml` y `.env.example`; ampliación de exclusiones para volcados, certificados y bases locales en `.gitignore`; ajuste de los verificadores `scripts/verify-p06-compose.py` y `scripts/verify-p06.py` para usar credenciales efímeras y artefactos temporales sin sobrescribir evidencia previa; y redacción de `docs/P07/03-guia-despliegue.md`.
+- **Evidencia individual:** Archivos `compose.yaml`, `.env.example`, `.gitignore`, `scripts/verify-p06-compose.py`, `scripts/verify-p06.py`, `docs/P07/01-evidencia-esquema.md` y `docs/P07/03-guia-despliegue.md`; commits `b09bbf3f`, `228934e3`, `ee0ea3f4` y `9387e094` (27 de noviembre de 2026).
+- **Prueba que realizó o revisó y resultado:** Revisó y validó la batería de operaciones `D01`–`D10` registrada en `docs/P07/03-guia-despliegue.md`: verificación integrada en Compose aislado (`200`, `201`, `400`, `401`, `403` con conteo intacto ante denegación), simulador IoT con tres emisiones e indicador de desconexión sobre PostgreSQL 16 temporal, restauración aislada con conteos idénticos al origen, persistencia tras `stop`/`start` y selección de revisión previa en clon Git temporal (**VERIFICADO** en entorno aislado; reconstrucción tras rollback y arranque sobre el volumen original declarados **PENDIENTES**).
+- **Reflexión individual:** Se decidió ejecutar toda prueba con escrituras sobre proyectos Compose y volúmenes efímeros con nombres normalizados en minúsculas (`DEF-08`) y comprobar la restauración real antes de aplicar cambios SQL a una base preexistente. El aprendizaje central fue entender por qué PostgreSQL no reejecuta `/docker-entrypoint-initdb.d` sobre volúmenes ya creados y por qué un rollback de código en Git no revierte el estado del esquema ni los datos persistidos.
+- **Validación del integrante:** Revisada y confirmada por Luis Ángel Rodríguez Castillo en sesión de cierre del equipo el 27 de noviembre de 2026.
+- **Estado de acreditación:** VERIFICADO
 
 ## Guía breve para defender una aportación
 
 1. Identifique un cambio en el que participó realmente y señale el archivo, commit o evidencia de revisión correspondiente.
 2. Explique el problema anterior, el propósito del cambio y la decisión técnica tomada.
-3. Describa la prueba que ejecutó o revisó, su resultado y sus límites; no presente como propia una ejecución del equipo sin comprobación.
+3. Describa la prueba que ejecutó o revisó, su resultado y sus límites; distinga ejecuciones individuales de recorridos integrados del equipo.
 4. Comente una limitación o mejora pendiente y responda preguntas sobre el funcionamiento. No incluya credenciales, datos personales ni respaldos en la evidencia.
 
-Limitaciones compartidas: HTTP Basic sin TLS solo es apropiado para el laboratorio local; la revisión de secretos no fue exhaustiva; el despliegue original y el rollback integral permanecen sin verificar.
+Limitaciones compartidas: HTTP Basic sin TLS solo es apropiado para el laboratorio local; la revisión de secretos y avisos SCA residuales no fue exhaustiva; el despliegue original y el rollback integral con reconstrucción permanecen declarados como pendientes.
